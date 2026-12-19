@@ -17,6 +17,7 @@ project-specific blocks.
 ## Website-specific contract
 
 For site implementation or release decisions, follow [docs/CONCEPT.md](docs/CONCEPT.md).
+For code structure and dependency direction, follow [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 The initial public UI is intentionally pure white (`#FFFFFF`) with no visible elements.
 Only complete, stable features may become public; no placeholders or prerelease UI.
 
