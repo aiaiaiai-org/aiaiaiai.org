@@ -100,6 +100,26 @@ test('runtime crashes are logged and surfaced on the active stage', async () => 
   assert.equal(session.snapshots()[0]!.error, 'Runtime stopped');
 });
 
+test('a throwing unsubscribe neither hides the failure nor breaks teardown', () => {
+  const source = new FakeSource();
+  source.subscribe = (listener) => {
+    source.listener = listener;
+    return () => {
+      throw new Error('cleanup');
+    };
+  };
+  const { session, failures, logged } = harness(source);
+  session.start();
+  source.emit({ type: 'start', stage: 'downloading' });
+  assert.equal(session.lose(), true);
+  assert.deepEqual(failures, [{ cause: 'lost', stage: 'downloading' }]);
+  assert.equal(logged.length, 1);
+  assert.doesNotThrow(() => session.dispose());
+  assert.doesNotThrow(() => session.dispose());
+  assert.equal(session.lose(), false);
+  assert.equal(failures.length, 1);
+});
+
 test('a failing subscribe never starts the runtime', () => {
   const source = new FakeSource();
   source.subscribe = () => {

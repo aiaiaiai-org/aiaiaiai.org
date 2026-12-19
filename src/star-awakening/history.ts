@@ -1,7 +1,7 @@
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
 import type { StageRow } from './presentation';
-import { CriticalSpring } from './spring';
+import { CriticalSpring } from './spring.ts';
 import type { StageId, StageStatus } from './stages';
 
 // Presentation timing only. None of these values gate runtime work.
@@ -87,6 +87,7 @@ class ReadingIntent {
 class HistoryScroller {
   private readonly list: HTMLElement;
   private readonly reduced: MediaQueryList;
+  private readonly signal: AbortSignal;
   private readonly spring = new CriticalSpring();
   private readonly intent: ReadingIntent;
   private retiring: readonly Retiring[] = [];
@@ -99,6 +100,7 @@ class HistoryScroller {
   constructor(list: HTMLElement, reduced: MediaQueryList, signal: AbortSignal) {
     this.list = list;
     this.reduced = reduced;
+    this.signal = signal;
     this.intent = new ReadingIntent(list, signal, {
       pause: () => this.halt(),
       resume: () => this.follow(),
@@ -112,6 +114,9 @@ class HistoryScroller {
     signal.addEventListener(
       'abort',
       () => {
+        // halt() keeps the hold timer on purpose (reduced motion reschedules
+        // through it), so teardown clears it explicitly.
+        clearTimeout(this.timer);
         this.halt();
         observer.disconnect();
       },
@@ -126,6 +131,7 @@ class HistoryScroller {
 
   private follow() {
     clearTimeout(this.timer);
+    if (this.signal.aborted) return;
     if (this.intent.reading) {
       this.halt();
       return;

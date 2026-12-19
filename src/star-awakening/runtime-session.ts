@@ -124,10 +124,16 @@ export class RuntimeSession {
     this.observer.failed(failure);
   }
 
+  // A throwing adapter cleanup must not hide the original failure or stop
+  // page teardown, so it is logged and contained here.
   private detach() {
     const unsubscribe = this.unsubscribe;
     this.unsubscribe = null;
-    unsubscribe?.();
+    try {
+      unsubscribe?.();
+    } catch (error) {
+      this.logger.error('Model runtime unsubscribe failed', error);
+    }
   }
 
   private activeStage() {
