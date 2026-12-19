@@ -123,5 +123,3 @@ export class StageTimeline {
     return true;
   }
 }
-
-export const pulseFrames = [' ___', ' __', ' _', ''] as const;

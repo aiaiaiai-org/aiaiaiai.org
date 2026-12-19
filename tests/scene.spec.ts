@@ -283,7 +283,7 @@ test('stage spheres only advance from explicit runtime signals', async ({
     }),
   );
   await expect(stage('study')).toHaveAttribute('data-status', 'failed');
-  await expect(stage('study')).toHaveText('study');
+  await expect(stage('study')).toHaveText('study failed');
   await expect(page.locator('#awakening')).toHaveAttribute(
     'data-failed',
     'true',
@@ -291,4 +291,127 @@ test('stage spheres only advance from explicit runtime signals', async ({
   await expect(
     page.getByRole('button', { name: 'Awaken the star' }),
   ).toBeDisabled();
+});
+
+test('rapid cache hits preserve scrollable history without replaying stages', async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto('/');
+  const list = page.locator('.stage-track');
+  await expect(list).toBeHidden();
+  const star = page.getByRole('button', { name: 'Awaken the star' });
+  if (isMobile) await star.tap();
+  else await star.click();
+  await expect(list).toBeHidden();
+  await page.evaluate(() => {
+    const { emitStage } = (
+      window as unknown as Window & {
+        __awakening: {
+          emitStage: (event: { stage: string; type: string }) => void;
+        };
+      }
+    ).__awakening;
+    for (const stage of ['downloading', 'initializing', 'awakening']) {
+      emitStage({ stage, type: 'start' });
+      emitStage({ stage, type: 'complete' });
+    }
+  });
+  const study = list.locator('[data-stage="study"]');
+  await expect(list.locator('li:visible')).toHaveText([
+    'downloaded',
+    'initialized',
+    'study',
+  ]);
+  await expect(study).toHaveCSS('opacity', '0.4');
+  const offset = () => list.evaluate((el) => el.scrollTop);
+  await expect.poll(offset).toBeGreaterThan(39);
+  if (isMobile) {
+    const session = await page.context().newCDPSession(page);
+    const box = (await list.boundingBox())!;
+    for (const dy of [0, 10, 30, 55, 75]) {
+      await session.send('Input.dispatchTouchEvent', {
+        type: dy ? 'touchMove' : 'touchStart',
+        touchPoints: [{ x: box.x + 12, y: box.y + 6 + dy }],
+      });
+    }
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+  } else {
+    await list.hover();
+    await page.mouse.wheel(0, -100);
+  }
+  await expect.poll(offset).toBe(0);
+  await expect(list.locator('li').first()).toBeInViewport();
+  await expect(study).toHaveAttribute('data-status', 'active');
+  await expect.poll(offset).toBeGreaterThan(39);
+  await list.press('Home');
+  await expect.poll(offset).toBe(0);
+});
+
+test('reduced motion keeps real failures readable and stops the pulse', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Awaken the star' }).click();
+  const row = page.locator('[data-stage="downloading"]');
+  const emit = (type: string) =>
+    page.evaluate((type) => {
+      (
+        window as unknown as Window & {
+          __awakening: {
+            emitStage: (event: {
+              stage: string;
+              type: string;
+              error: string;
+            }) => void;
+          };
+        }
+      ).__awakening.emitStage({
+        type,
+        stage: 'downloading',
+        error: 'private detail',
+      });
+    }, type);
+  await emit('start');
+  await expect(row).toHaveCSS('animation-name', 'none');
+  await expect(row).toHaveCSS('opacity', '0.4');
+  await emit('fail');
+  await emit('complete');
+  await expect(row).toHaveText('downloading failed');
+  await expect(page.locator('body')).not.toContainText('private detail');
+});
+
+test('a lost graphics context ends the active stage instead of freezing it', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Awaken the star' }).click();
+  await page.evaluate(() =>
+    (
+      window as unknown as Window & {
+        __awakening: {
+          emitStage: (event: { stage: string; type: string }) => void;
+        };
+      }
+    ).__awakening.emitStage({ stage: 'downloading', type: 'start' }),
+  );
+  const row = page.locator('[data-stage="downloading"]');
+  await expect(row).toHaveAttribute('data-status', 'active');
+  await page.evaluate(() =>
+    document
+      .querySelector('canvas')!
+      .getContext('webgl2')!
+      .getExtension('WEBGL_lose_context')!
+      .loseContext(),
+  );
+  await expect(row).toHaveAttribute('data-status', 'failed');
+  await expect(row).toHaveText('downloading interrupted');
+  const status = page.getByRole('status');
+  await expect(status).toContainText('graphics context was lost');
+  // A download had started, so the page must not claim otherwise.
+  await expect(status).not.toContainText('No model was downloaded');
 });
