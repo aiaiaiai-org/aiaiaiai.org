@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Motion, pose } from '../src/star-awakening/motion.ts';
 import { StageTimeline } from '../src/star-awakening/stages.ts';
-import { advanceScroll } from '../src/star-awakening/history.ts';
+import { advanceScroll } from '../src/star-awakening/spring.ts';
 
 function settle(motion: Motion, hz = 60) {
   for (let i = 0; i < hz * 4; i++) motion.step(1 / hz);

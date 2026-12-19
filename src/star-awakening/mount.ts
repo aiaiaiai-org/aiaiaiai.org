@@ -7,7 +7,9 @@ import {
   type RuntimeStageSource,
   type StageEvent,
 } from './stages';
-import { createHistory } from './history';
+import { StageHistory } from './history';
+import { StagePresenter } from './presentation';
+import { RuntimeSession } from './runtime-session';
 import './style.css';
 
 export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
@@ -17,8 +19,7 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
   const events = new AbortController();
   const motion = new Motion();
   const stages = new StageTimeline();
-  let runtimeStarted = false;
-  let unsubscribe: (() => void) | null = null;
+  const presenter = new StagePresenter();
   let frame = 0;
   let last = 0;
   let time = 0;
@@ -38,11 +39,27 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
       '3D is unavailable in this browser. Try a browser with WebGL 2 enabled. No model was downloaded.';
     return;
   }
-  const drawHistory = createHistory(
+  const history = new StageHistory(
     root.querySelector<HTMLElement>('.stage-track')!,
     reduced,
     events.signal,
   );
+  const session = new RuntimeSession({
+    timeline: stages,
+    source: runtime,
+    logger: console,
+    observer: {
+      stagesChanged(snapshots, event) {
+        history.render(presenter.rows(snapshots));
+        const message = presenter.announcement(event);
+        if (message) status.textContent = message;
+        wake();
+      },
+      failed(failure) {
+        halt(presenter.failureMessage(failure, session.snapshots()));
+      },
+    },
+  });
   target.disabled = false;
   function update() {
     root.dataset.phase = motion.phase;
@@ -77,78 +94,26 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
     update();
     wake();
   }
-  function markRuntimeFailed(message: string) {
+  // Stops rendering and input; the session has already stopped observing.
+  function halt(message: string) {
     failed = true;
     root.dataset.failed = 'true';
     target.disabled = true;
-
     cancelAnimationFrame(frame);
     frame = 0;
-    unsubscribe?.();
-    unsubscribe = null;
     // Provider errors may contain secrets or private identifiers.
     status.textContent = message;
     reset.textContent = 'Reload preview';
     reset.hidden = false;
     update();
   }
-  function onStageEvent(event: StageEvent) {
-    if (!runtimeStarted || failed || disposed || !stages.apply(event)) return;
-    if (event.type === 'progress') return;
-    drawHistory(stages.snapshots());
-    if (event.type === 'start') {
-      status.textContent =
-        event.stage === 'awakening'
-          ? 'Checking readiness.'
-          : event.stage + ' started.';
-    } else if (event.type === 'complete') {
-      status.textContent =
-        event.stage === 'awakening'
-          ? 'Runtime ready. Study remains active.'
-          : event.stage + ' complete.';
-    } else if (event.type === 'fail') {
-      markRuntimeFailed(event.stage + ' failed. Reload to try again.');
-      return;
-    }
-    // Progress bytes are recorded, not converted into invented percentages.
-    wake();
-  }
-  function runtimeFailure() {
-    if (disposed || failed) return;
-    const active = stages
-      .snapshots()
-      .find((stage) => stage.status === 'active');
-    if (active) {
-      onStageEvent({
-        type: 'fail',
-        stage: active.id,
-        error: 'Runtime stopped',
-      });
-      return;
-    }
-    markRuntimeFailed('Model runtime could not start. Reload to try again.');
-  }
   function activate() {
     if (failed || disposed || !motion.activate()) return;
-    runtimeStarted = true;
     status.textContent =
       'Spatial transition activated. No model runtime is connected; no download has started.';
-    if (runtime) {
-      try {
-        unsubscribe = runtime.subscribe(onStageEvent);
-        if (failed) {
-          unsubscribe();
-          unsubscribe = null;
-          return;
-        }
-        // No assets or compute are requested until the user activates the star.
-        void runtime.start().catch(runtimeFailure);
-      } catch {
-        runtimeFailure();
-      }
-    }
+    // No assets or compute are requested until the user activates the star.
+    session.start();
     update();
-
     wake();
   }
   // iOS elastic overscroll can move the viewport while scrollY stays zero.
@@ -307,17 +272,9 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
     'webglcontextlost',
     (event) => {
       event.preventDefault();
-      unsubscribe?.();
-      unsubscribe = null;
-      failed = true;
-      cancelAnimationFrame(frame);
-      frame = 0;
-      root.dataset.failed = 'true';
-      target.disabled = true;
-      status.textContent =
-        'The graphics context was lost. Reload to restore the preview. No model was downloaded.';
-      reset.textContent = 'Reload preview';
-      reset.hidden = false;
+      // The session reports the loss through its observer, which halts.
+      if (!session.lose())
+        halt(presenter.failureMessage({ cause: 'lost' }, session.snapshots()));
     },
     options,
   );
@@ -327,8 +284,7 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
   function dispose() {
     disposed = true;
     cancelAnimationFrame(frame);
-
-    unsubscribe?.();
+    session.dispose();
     resize.disconnect();
     events.abort();
     scene.dispose();
@@ -347,11 +303,12 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
         stages: stages.snapshots(),
       }),
       // Deterministic fixture available only on the local DEV preview.
-      emitStage: onStageEvent,
+      emitStage: (event: StageEvent) => {
+        session.accept(event);
+      },
     };
   if (import.meta.hot) import.meta.hot.dispose(dispose);
   update();
-
   wake();
   return dispose;
 }

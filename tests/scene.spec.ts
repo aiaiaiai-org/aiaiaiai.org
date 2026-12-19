@@ -384,3 +384,34 @@ test('reduced motion keeps real failures readable and stops the pulse', async ({
   await expect(row).toHaveText('downloading failed');
   await expect(page.locator('body')).not.toContainText('private detail');
 });
+
+test('a lost graphics context ends the active stage instead of freezing it', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Awaken the star' }).click();
+  await page.evaluate(() =>
+    (
+      window as unknown as Window & {
+        __awakening: {
+          emitStage: (event: { stage: string; type: string }) => void;
+        };
+      }
+    ).__awakening.emitStage({ stage: 'downloading', type: 'start' }),
+  );
+  const row = page.locator('[data-stage="downloading"]');
+  await expect(row).toHaveAttribute('data-status', 'active');
+  await page.evaluate(() =>
+    document
+      .querySelector('canvas')!
+      .getContext('webgl2')!
+      .getExtension('WEBGL_lose_context')!
+      .loseContext(),
+  );
+  await expect(row).toHaveAttribute('data-status', 'failed');
+  await expect(row).toHaveText('downloading interrupted');
+  const status = page.getByRole('status');
+  await expect(status).toContainText('graphics context was lost');
+  // A download had started, so the page must not claim otherwise.
+  await expect(status).not.toContainText('No model was downloaded');
+});
