@@ -4,10 +4,10 @@ import { Motion } from './motion';
 import { createScene } from './scene';
 import {
   StageTimeline,
-  pulseFrames,
   type RuntimeStageSource,
   type StageEvent,
 } from './stages';
+import { createHistory } from './history';
 import './style.css';
 
 export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
@@ -17,13 +17,8 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
   const events = new AbortController();
   const motion = new Motion();
   const stages = new StageTimeline();
-  const stageLabels = Array.from(
-    root.querySelectorAll<HTMLElement>('.stage-track [data-stage]'),
-  );
   let runtimeStarted = false;
   let unsubscribe: (() => void) | null = null;
-  let stageTimer: number | null = null;
-  let stageFrame = 0;
   let frame = 0;
   let last = 0;
   let time = 0;
@@ -43,6 +38,11 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
       '3D is unavailable in this browser. Try a browser with WebGL 2 enabled. No model was downloaded.';
     return;
   }
+  const drawHistory = createHistory(
+    root.querySelector<HTMLElement>('.stage-track')!,
+    reduced,
+    events.signal,
+  );
   target.disabled = false;
   function update() {
     root.dataset.phase = motion.phase;
@@ -77,45 +77,11 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
     update();
     wake();
   }
-  function drawStages() {
-    const active = stages
-      .snapshots()
-      .find((stage) => stage.status === 'active');
-    for (const stage of stages.snapshots()) {
-      const node = stageLabels.find((item) => item.dataset.stage === stage.id);
-      if (!node) continue;
-      node.dataset.status = stage.status;
-      const suffix =
-        active?.id === stage.id && !reduced.matches
-          ? pulseFrames[stageFrame]
-          : '';
-      node.textContent = stage.id + suffix;
-    }
-  }
-  function restartStageCycle() {
-    if (stageTimer !== null) window.clearInterval(stageTimer);
-    stageTimer = null;
-    stageFrame = 0;
-    drawStages();
-    if (
-      !disposed &&
-      !failed &&
-      !document.hidden &&
-      !reduced.matches &&
-      stages.snapshots().some((stage) => stage.status === 'active')
-    ) {
-      stageTimer = window.setInterval(() => {
-        stageFrame = (stageFrame + 1) % pulseFrames.length;
-        drawStages();
-      }, 420);
-    }
-  }
   function markRuntimeFailed(message: string) {
     failed = true;
     root.dataset.failed = 'true';
     target.disabled = true;
-    if (stageTimer !== null) window.clearInterval(stageTimer);
-    stageTimer = null;
+
     cancelAnimationFrame(frame);
     frame = 0;
     unsubscribe?.();
@@ -128,9 +94,13 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
   }
   function onStageEvent(event: StageEvent) {
     if (!runtimeStarted || failed || disposed || !stages.apply(event)) return;
-    restartStageCycle();
+    if (event.type === 'progress') return;
+    drawHistory(stages.snapshots());
     if (event.type === 'start') {
-      status.textContent = event.stage + ' started.';
+      status.textContent =
+        event.stage === 'awakening'
+          ? 'Checking readiness.'
+          : event.stage + ' started.';
     } else if (event.type === 'complete') {
       status.textContent =
         event.stage === 'awakening'
@@ -143,8 +113,19 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
     // Progress bytes are recorded, not converted into invented percentages.
     wake();
   }
-  function runtimeFailure(error: unknown) {
-    console.error('Model runtime could not start', error);
+  function runtimeFailure() {
+    if (disposed || failed) return;
+    const active = stages
+      .snapshots()
+      .find((stage) => stage.status === 'active');
+    if (active) {
+      onStageEvent({
+        type: 'fail',
+        stage: active.id,
+        error: 'Runtime stopped',
+      });
+      return;
+    }
     markRuntimeFailed('Model runtime could not start. Reload to try again.');
   }
   function activate() {
@@ -155,14 +136,19 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
     if (runtime) {
       try {
         unsubscribe = runtime.subscribe(onStageEvent);
+        if (failed) {
+          unsubscribe();
+          unsubscribe = null;
+          return;
+        }
         // No assets or compute are requested until the user activates the star.
         void runtime.start().catch(runtimeFailure);
-      } catch (error) {
-        runtimeFailure(error);
+      } catch {
+        runtimeFailure();
       }
     }
     update();
-    restartStageCycle();
+
     wake();
   }
   // iOS elastic overscroll can move the viewport while scrollY stays zero.
@@ -182,7 +168,7 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
         event.touches.length !== 1 ||
         window.scrollY > 0 ||
         (event.target instanceof Element &&
-          event.target.closest('.star-target, .reset'))
+          event.target.closest('.star-target, .reset, .stage-track'))
       ) {
         endPull();
         return;
@@ -308,18 +294,10 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
       frame = 0;
       last = 0;
       cancel();
-      restartStageCycle();
     },
     options,
   );
-  reduced.addEventListener(
-    'change',
-    () => {
-      restartStageCycle();
-      wake();
-    },
-    options,
-  );
+  reduced.addEventListener('change', wake, options);
   const resize = new ResizeObserver(() => {
     scene.resize();
     wake();
@@ -329,6 +307,8 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
     'webglcontextlost',
     (event) => {
       event.preventDefault();
+      unsubscribe?.();
+      unsubscribe = null;
       failed = true;
       cancelAnimationFrame(frame);
       frame = 0;
@@ -347,7 +327,7 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
   function dispose() {
     disposed = true;
     cancelAnimationFrame(frame);
-    if (stageTimer !== null) window.clearInterval(stageTimer);
+
     unsubscribe?.();
     resize.disconnect();
     events.abort();
@@ -371,7 +351,7 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
     };
   if (import.meta.hot) import.meta.hot.dispose(dispose);
   update();
-  drawStages();
+
   wake();
   return dispose;
 }

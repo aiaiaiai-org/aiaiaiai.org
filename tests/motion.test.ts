@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Motion, pose } from '../src/star-awakening/motion.ts';
-import { StageTimeline, pulseFrames } from '../src/star-awakening/stages.ts';
+import { StageTimeline } from '../src/star-awakening/stages.ts';
+import { advanceScroll } from '../src/star-awakening/history.ts';
 
 function settle(motion: Motion, hz = 60) {
   for (let i = 0; i < hz * 4; i++) motion.step(1 / hz);
@@ -95,7 +96,6 @@ test('runtime stages require evidence and preserve the agreed order', () => {
   // Study never completes or restarts after an inference request.
   assert.equal(timeline.apply({ type: 'complete', stage: 'study' }), false);
   assert.equal(timeline.snapshots()[3]!.status, 'active');
-  assert.deepEqual(pulseFrames, [' ___', ' __', ' _', '']);
   assert.equal(
     timeline.apply({
       type: 'fail',
@@ -139,4 +139,22 @@ test('download byte counts are monotonic and failures never imply success', () =
     timeline.apply({ type: 'complete', stage: 'downloading' }),
     false,
   );
+});
+
+test('history retargets continuously across refresh rates', () => {
+  for (const hz of [30, 60, 120]) {
+    let state = { position: 0, velocity: 0 };
+    for (let i = 0; i < hz; i++) {
+      const target = i < hz / 5 ? 21 : 42;
+      const next = advanceScroll(
+        state.position,
+        state.velocity,
+        target,
+        1 / hz,
+      );
+      assert.ok(next.position >= state.position && next.position <= target);
+      state = next;
+    }
+    assert.ok(Math.abs(state.position - 42) < 0.01);
+  }
 });

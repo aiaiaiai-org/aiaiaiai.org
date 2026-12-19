@@ -115,7 +115,20 @@ A tap/click on the central star MUST initiate a **geometric 3D reordering**, not
 | 3        | `awakening`    | Violet | Real warmup and inference readiness checks                                               |
 | 4        | `study`        | Amber  | Indefinite operating phase after verified readiness; accepts requests without completing |
 
-Stages 1–3 prepare the runtime; **Study is an indefinite operating state**, entered automatically after real `awakening` completion. It never becomes `complete` and never restarts for individual requests; it remains active until runtime failure or shutdown. An active Study state is **not evidence that inference is continuously running**: requests and responses are separate runtime activity within this state. A stage changes status only on actual runtime evidence. The active label cycles `study ___ → study __ → study _ → study` (and the corresponding label for other active stages); its animation is **not** a progress percentage. Actual byte counts are optional for downloading, and no completion, readiness or colors may be simulated. The preview has no model adapter connected yet, so no stage starts on its own. The eventual adapter must verify capability, disclose large downloads and obtain consent where required before requesting assets.
+Stages 1–3 prepare the runtime; **Study is an indefinite operating state**, entered automatically after real `awakening` completion. It never becomes `complete` and never restarts for individual requests; it remains active until runtime failure or shutdown. An active Study state is **not evidence that inference is continuously running**: requests and responses are separate runtime activity within this state. A stage changes status only on actual runtime evidence. The active label has a breathing dot with no implied progress percentage. Actual byte counts are optional for downloading, and no completion, readiness or colors may be simulated. The preview has no model adapter connected yet, so no stage starts on its own. The eventual adapter must verify capability, disclose large downloads and obtain consent where required before requesting assets.
+
+### Upper-left history
+
+Only accepted runtime events reveal rows. Downloading and initializing become
+downloaded and initialized. Warmup stays internal to the violet sphere and
+the accessible readiness message unless it fails. Study appears only on verified
+readiness. The active text uses 40% opacity with a separate pulse. Increased
+contrast uses full opacity and reduced motion suppresses the pulse and travel.
+
+Completed entries remain in the session list. Each holds for two seconds before
+a damped spring scrolls it above the viewport. New activity appears immediately.
+Touch, wheel and keyboard browsing pause automatic scrolling until four seconds
+after interaction ends. These timings only control presentation.
 
 Recommended rendering states for every satellite:
 
