@@ -91,19 +91,11 @@
   outline: 1px solid currentColor;
   outline-offset: -1px;
 }
-/* Keep enough space below the newest entry to align it at the top. */
+/* Room below the last row, which never retires, to align it at the top. */
 .stage-track::after {
   content: '';
   display: block;
   height: 2lh;
-}
-.stage-track:not(:has([data-status='active'], [data-status='failed']))::after,
-.stage-track:has([data-stage='awakening'][data-status='active'])::after {
-  height: 3lh;
-}
-.stage-track [data-status='pending'],
-.stage-track [data-stage='awakening']:not([data-status='failed']) {
-  display: none;
 }
 .stage-track li {
   position: relative;
@@ -115,7 +107,8 @@
 .stage-track [data-status='active'] {
   opacity: 0.4;
 }
-.stage-track [data-status='active']::after {
+.stage-track [data-status='active']::after,
+.stage-track [data-previous-status='active']::after {
   content: '';
   display: inline-block;
   margin-left: 0.55em;
@@ -141,8 +134,8 @@
 .stage-track [data-previous]::before {
   content: attr(data-previous);
 }
-.stage-track [data-previous]::after {
-  content: '  •';
+.stage-track [data-previous-status='active']::after {
+  animation: none;
 }
 .stage-track [data-previous] + span {
   display: inline-block;
