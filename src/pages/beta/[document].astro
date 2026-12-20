@@ -2,18 +2,19 @@
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
 import Footer from '../../components/Footer.astro';
+import {
+  betaBase as preview,
+  legalDocuments,
+} from '../../components/legal-documents';
 import '@fontsource/geist/400.css';
 
 export function getStaticPaths() {
-  return [
-    { params: { document: 'privacy' }, props: { title: 'Privacy Policy' } },
-    { params: { document: 'terms' }, props: { title: 'Terms of Use' } },
-    { params: { document: 'licenses' }, props: { title: 'Licenses' } },
-  ];
+  return legalDocuments.map(({ slug, title }) => ({
+    params: { document: slug },
+    props: { slug, title },
+  }));
 }
-const { title } = Astro.props;
-const slug = Astro.params.document;
-const preview = import.meta.env.BASE_URL.replace(/\/$/, '') + '/beta/';
+const { slug, title } = Astro.props;
 ---
 
 <!doctype html>
@@ -135,20 +136,24 @@ const preview = import.meta.env.BASE_URL.replace(/\/$/, '') + '/beta/';
             </a>
             .
           </p>
+          <p>
+            Llama 3.2 is licensed under the Llama 3.2 Community License,
+            Copyright © Meta Platforms, Inc. All Rights Reserved.
+          </p>
           <h2>Runtime</h2>
           <p>
-            Local inference uses
+            Local inference uses{' '}
             <a href="https://github.com/aiaiaiai-org/artificial-intelligence/blob/master/packages/aiai-webllm/LICENSE">
               @aiaiaiai/webllm
-            </a>
-            and
+            </a>{' '}
+            and{' '}
             <a href="https://github.com/mlc-ai/web-llm/blob/main/LICENSE">
               WebLLM
             </a>
-            , both under Apache 2.0. The site is built with
+            , both under Apache 2.0. The site is built with{' '}
             <a href="https://github.com/withastro/astro/blob/main/LICENSE">
               Astro
-            </a>
+            </a>{' '}
             under the MIT license.
           </p>
           <h2>Scene and typography</h2>
@@ -156,12 +161,12 @@ const preview = import.meta.env.BASE_URL.replace(/\/$/, '') + '/beta/';
             The scene uses{' '}
             <a href="https://github.com/mrdoob/three.js/blob/dev/LICENSE">
               Three.js
-            </a>
-            . The typeface is{' '}
+            </a>{' '}
+            under the MIT license. The typeface is{' '}
             <a href="https://github.com/vercel/geist-font/blob/main/OFL.txt">
               Geist Sans
             </a>{' '}
-            by Vercel.
+            by Vercel, under the SIL Open Font License 1.1.
           </p>
         </>
       )}

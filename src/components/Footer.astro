@@ -1,24 +1,24 @@
 ---
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
+import { betaBase, legalDocuments } from './legal-documents';
+import type { LegalDocument } from './legal-documents';
+
+interface Props {
+  current?: LegalDocument;
+}
 const { current } = Astro.props;
-const base = import.meta.env.BASE_URL.replace(/\/$/, '') + '/beta/';
-const links = [
-  ['privacy', 'Privacy Policy'],
-  ['terms', 'Terms of Use'],
-  ['licenses', 'Licenses'],
-] as const;
 ---
 
 <footer>
   <small>© 2026 aiaiaiai · aiaiaiai.org</small>
   <nav aria-label="Legal">
-    {links.map(([slug, label]) => (
+    {legalDocuments.map(({ slug, title }) => (
       <a
-        href={base + slug + '/'}
+        href={betaBase + slug + '/'}
         aria-current={current === slug ? 'page' : undefined}
       >
-        {label}
+        {title}
       </a>
     ))}
   </nav>
