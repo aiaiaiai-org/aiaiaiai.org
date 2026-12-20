@@ -2,8 +2,10 @@
 
 Instructions for every coding agent working in this repository (Claude Code,
 OpenAI Codex and others). This file is the single source of agent instructions.
-Do not add a `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md`: Claude Code
-reads `AGENTS.md` only when none of those exist.
+Keep this file as the canonical local policy. For Claude Code, use a root
+`CLAUDE.md` containing `@AGENTS.md`; do not rely on implicit fallback behavior.
+Codex and Cursor can use the root `AGENTS.md` directly. Other tools may use a
+native local entrypoint that references this file without duplicating it.
 
 This file and the scripts listed in `scripts/check-shared-sync.rb` are shared
 across aiaiaiai-org repositories. Everything outside `<!-- project-specific -->`
@@ -22,6 +24,27 @@ The initial public UI is intentionally pure white (`#FFFFFF`) with no visible el
 Only complete, stable features may become public; no placeholders or prerelease UI.
 
 <!-- /project-specific -->
+<!-- project-specific -->
+
+Repository exception: Full CI also runs on every push to `master` and `vX.Y.Z`
+tags, through the privileged `publish.yml` (never on pull requests). A merge
+creates a new revision, and the image may be published only from a
+`site-image` artifact verified for that exact revision.
+
+<!-- /project-specific -->
+<!-- project-specific -->
+
+Repository exception: a successful `master` merge or approved `vX.Y.Z` tag
+triggers push-only `publish.yml`, which calls read-only Full CI and attests an
+immutable, path-scoped image. The PR workflow cannot publish. Infra verifies
+the `publish.yml` signer and stages snapshots on `edge-dev-1` only after an
+explicitly authorized manual dispatch or separately enabled scheduled delivery.
+Publishing an image is not authorization to change DNS or public ingress.
+Creation of release tags requires separate approval. This repository holds no
+credential for infra; see `docs/VERSIONED-ARTIFACTS.md`.
+
+<!-- /project-specific -->
+
 
 ## GitHub delivery
 
@@ -59,49 +82,160 @@ authorization and is single-use unless the user explicitly says otherwise.
   If an older generic Git workflow conflicts with this section, this section
   wins unless the repository explicitly declares a current exception.
 
-### Contribution roles and attribution
+### Agent identity and attribution
 
-These rules apply to every human contributor, AI agent and development tool.
-Keep identities configurable outside this file; do not hardcode account names,
-email addresses or tool-specific identities here.
+Applies to every human contributor and to every coding agent and client,
+whatever its product or vendor — for example Kimi, Grok, Claude Code, Codex or
+any other — whenever it writes to GitHub on behalf of a person. The list of
+tools is open; nothing here depends on a particular one. Keep identities
+configurable outside this file; do not hardcode account names, email addresses
+or tool-specific identities here.
 
-- **Human contributor:** accountable person who owns the contribution and PR.
-- **AI agent:** identifiable actor implementing or reviewing changes.
-- **Development tool:** model, IDE or service used by an actor.
+Roles:
 
-A commit must use the actual implementation author's Git identity. Agent-authored
-commits use the identity configured for their execution environment, not the
-human contributor's identity. Agent identity is configured in project-specific instructions and verified
-against the authenticated GitHub connection and execution environment.
-Git author metadata alone does not authenticate an actor. Do not silently
-override the configured identity or impersonate another contributor.
-CI validates attribution trailer syntax without restricting contributors.
-Preserve real human authorship and use `Co-authored-by: Name <email>` only for
-people or agents who materially co-authored the change. Record the actual tool
-separately using `Assisted-by: Tool Name`; this is an informational trailer,
-not a GitHub identity or independent approval. Identify the tool and actual
-authors in the PR description.
+- **Human owner** — the person who asked for the change, owns it and is
+  accountable for it.
+- **Owner's bot** — the human owner's dedicated Git/GitHub bot identity,
+  configured in the execution environment or in project-specific
+  instructions. It is the default identity for agent commits.
+- **Tool** — the agent client, model, IDE or service actually doing the work,
+  named as the product calls itself.
 
-The PR creator is the responsible human contributor. Agents may create a PR
-using the human account only with explicit authorization, and must disclose
-agent preparation rather than presenting it as a personal human action.
-If the required identity or permission is unavailable, stop; never silently
-switch to a different account.
+| Action       | Comes from                               | Signature                          |
+|--------------|------------------------------------------|------------------------------------|
+| Commit       | actual verified author and committer     | `Assisted-by: <Tool>` trailer      |
+| Pull request | human owner's credentials                | description names tool and authors |
+| Review       | authenticated reviewing tool identity    | `Review by <Tool>` + exact head SHA |
+| Merge        | human owner's credentials, preferably    | trailers from commits preserved    |
 
-Cross-tool technical review is allowed, including when implementations share
-an agent account. A reviewer must disclose the reviewing actor and tool.
-Technical review is not equivalent to an independent GitHub approval.
-Never claim approval that GitHub has not accepted, dismiss a blocking review
-merely to bypass protection, or circumvent required reviews.
+#### First-time contributor and agent onboarding
 
-Merge attribution must identify actual human contributors, agent contributors
-and development tools. Preserve commit history, original authorship and
-repository-required merge method; do not rewrite protected history just to
-change attribution. Do not credit noncontributors as co-authors.
+These instructions are intended to work without knowing any existing owner's
+GitHub handle, bot account, or preferred coding tool. Before the first write,
+read the repository's local `AGENTS.md`, its project-specific blocks, the
+configured identity mapping (when present), and the current authenticated
+connection. A newcomer must not edit shared attribution policy merely to add
+their own identity or tool; configure identities in the appropriate local
+configuration or execution environment instead.
 
-Before the first write in a task, verify the authenticated account, intended
-actor, repository, branch, author and attribution. Recheck when the session,
-credential, repository or identity context changes. Stop on mismatch. Before merge,
+When the tool supports its own native instruction file, that file may point to
+`AGENTS.md`, but must not duplicate or override the canonical shared policy.
+Never assume an external URL is fetched automatically. Local instructions and
+CI checks must be usable without a network lookup of policy text.
+
+Distinguish a human's request or PR ownership from the actual authorship of a
+commit. Verify the final Git author and committer metadata, trailer syntax and
+contributor consent after writing. A GitHub-linked identity, a verified commit
+signature, and actual authorship are different facts. If the write mechanism
+cannot represent the verified identity and attribution correctly, stop rather
+than silently substituting the human's or another agent's account.
+
+#### Commits
+
+- Use the actual verified author and committer identities. An agent uses the
+  configured owner's bot by default or its own authenticated, authorized
+  native tool identity if the tool provides one. Preserve genuine native
+  signatures and authorship. Never substitute a human identity or manually
+  forge a vendor identity. Git metadata alone does not authenticate an actor.
+- Every agent commit ends with `Assisted-by: <Tool>` naming the tool that
+  actually ran, one line per tool. The model may follow in parentheses:
+  `Assisted-by: <Tool> (<model>)`, e.g. `Assisted-by: Kimi` or
+  `Assisted-by: Grok (<model>)`. It is informational, not a GitHub identity
+  or an approval.
+- `Co-authored-by` names people or accounts that materially wrote part of
+  the change. Keep the tool vendor's own trailer when the tool provides one,
+  e.g. `Co-authored-by: <Tool> <vendor noreply address>`: GitHub shows it as a
+  co-author, while `Assisted-by` stays plain text. Use both; neither replaces
+  the other. Never credit noncontributors.
+- CI validates attribution trailer syntax without restricting contributors.
+- **Mandatory attribution gate before every agent commit and before merge:**
+  inspect the actual Git author and committer, the complete final trailer block,
+  and the identities and material contributions of every named co-author.
+  Require a nonempty `Assisted-by` naming each tool actually used; require
+  `Co-authored-by: Name <email>` for every verified material co-author, and
+  never add a fictitious co-author just to satisfy a check. Compare the
+  resulting commit metadata against the intended identities after the write.
+  If the GitHub/API write path cannot verify or preserve these values, stop
+  and keep the PR unmerged until a compliant commit can be produced.
+  The existing CI validator checks attribution trailer syntax; it does not
+  enforce trailer presence or establish authorship. The agent's factual
+  review and presence check are mandatory in addition to CI.
+- If neither a bot nor an authorized native agent identity is configured,
+  stop and ask. Do not fall back to the human owner's identity.
+
+#### Pull requests
+
+- Prefer opening the pull request with the human owner's credentials — the
+  GitHub connection the person gave the tool for this work. This is a
+  recommendation, not a hard requirement.
+- The description says the change was prepared with `<Tool>`, names the
+  actual commit authors and the authenticated opening account. Never present
+  agent work as typed by the person.
+- If the owner's credentials are unavailable, use the credentials that are
+  available, such as the owner's bot, and name the human owner and the
+  opening account in the description. Never present it as the person's own
+  action.
+
+#### Reviews
+
+- Each reviewing agent must publish through its own authenticated GitHub
+  identity, preferably a dedicated official GitHub App or an explicitly
+  configured agent-specific bot. Verify the mapping between the actual
+  reviewing tool and the authenticated actor before publication.
+- Never publish agent reviews or review comments using the human owner's
+  personal account. A configured shared agent account may publish a review
+  only when the review is signed `**Review by <Tool>**` for a tool that lists
+  that account in `.github/agent-identities.yml`; it never publishes an
+  unsigned review or review comment. A textual signature does not authenticate an agent, so the
+  signed tool is a statement of the tool that wrote the review, not proof. Never
+  borrow credentials or impersonate a vendor.
+- If the reviewing tool is not listed in that file, return its findings to the
+  requester without posting a GitHub review or review comment. Report the
+  identity blocker; do not silently fall back to another account.
+- The identities are configured in `.github/agent-identities.yml`, not in this
+  file: the human owner's accounts, the owner's agent account, and for each tool
+  the identities it may sign as (its own app, or the shared agent account). A
+  tool with no entry there has no verified identity. Reviews and review comments published before the file's
+  `effective_from` time stay as they are; they are not deleted or edited, and
+  they are not evidence of independent review.
+- CI (`scripts/check-agent-review-identities.rb`) fails a pull request that
+  carries an unsigned review or review comment from the owner's agent account, a
+  review signed `**Review by <Tool>**` from an owner account or from an identity
+  not listed for that tool, or a signed review that does not name the commit it
+  was made on. The check cannot see which tool is behind an account: the
+  mapping in the file is what makes the identity verifiable.
+- The first line reads `**Review by <Tool>**`; include the full reviewed head
+  commit SHA and identify the implementation tool when known. The tool is the
+  actual executing client or service (e.g. Claude Code, ChatGPT, Codex, Cursor),
+  not merely its underlying model. The model may be named separately.
+- Cross-tool review is allowed, including when implementations share one bot
+  account. Self-review is not independent review; a different account alone
+  does not establish independence. A review of an older head is not evidence
+  that the current head has been reviewed.
+- Post agent reviews as comment reviews, not approvals. Never claim an
+  approval GitHub has not accepted, dismiss a blocking review to bypass
+  protection, or circumvent a required review.
+
+#### Merge
+
+- The final merge is preferably made with the credentials of the human who
+  created the pull request. When the agent works through that person's
+  connection, it merges under the merge rules below. Otherwise it leaves the
+  pull request ready and reports that it waits for the human merge.
+- A squash or merge commit keeps every `Assisted-by` and `Co-authored-by`
+  trailer from the branch commits. Preserve commit history, original
+  authorship and the repository's merge method; do not rewrite protected
+  history just to change attribution.
+
+#### Check before the first write
+
+Verify the authenticated GitHub account, the local Git author and committer,
+the repository and branch, and that they match the roles above. For review-only
+writes, verify the dedicated reviewing identity (listed in
+`.github/agent-identities.yml`) and exact head instead of local Git
+author/committer metadata. Recheck when
+the session, credentials, repository or environment change. On a mismatch,
+stop and report it instead of switching accounts silently. Before merge,
 verify the exact head CI, required approvals, resolved review threads and
 explicit merge authorization.
 
@@ -143,10 +277,11 @@ Deployment is a separate protected step after merge.
 
 ### Pull requests
 
-The responsible human contributor creates the pull request under their own
-identity, or explicitly authorizes an agent to create it using that identity.
-Agents prepare the branch, commits, description and review materials. Never
-substitute the agent's account as PR creator without explicit authorization.
+The responsible human contributor owns the pull request. Prefer creating it
+under their identity; when that identity is unavailable to the agent, create it
+with the credentials that are available and name the human owner, as described
+in "Agent identity and attribution". Agents prepare the branch, commits,
+description and review materials.
 
 Open the pull request as a draft while implementation or verification remains.
 
@@ -189,15 +324,6 @@ relevant environment state changed, the platform requires it, or repository
 policy explicitly requires it. When repeating verification, run only affected
 checks unless full CI is required.
 
-<!-- project-specific -->
-
-Repository exception: Full CI also runs on every push to `master` and `vX.Y.Z`
-tags, through the privileged `publish.yml` (never on pull requests). A merge
-creates a new revision, and the image may be published only from a
-`site-image` artifact verified for that exact revision.
-
-<!-- /project-specific -->
-
 A failing unrelated automation is not automatically a correctness blocker.
 Inspect the failure and determine whether it is relevant to the requested
 change or a required repository gate.
@@ -224,14 +350,12 @@ merge.
 
 <!-- project-specific -->
 
-Repository exception: a successful `master` merge or approved `vX.Y.Z` tag
-triggers push-only `publish.yml`, which calls read-only Full CI and attests an
-immutable, path-scoped image. The PR workflow cannot publish. Infra verifies
-the `publish.yml` signer and stages snapshots on `edge-dev-1` only after an
-explicitly authorized manual dispatch or separately enabled scheduled delivery.
-Publishing an image is not authorization to change DNS or public ingress.
-Creation of release tags requires separate approval. This repository holds no
-credential for infra; see `docs/VERSIONED-ARTIFACTS.md`.
+Repository exception: **Reconcile deliveries** deploys, without per-deploy
+authorization, the verified branch-head image of every workload whose contract
+declares `spec.delivery` (see `docs/automatic-delivery.md`). Adding or changing
+a `delivery` block is the authorization for that workload and needs explicit
+approval like any merge. Agents still need explicit user authorization to
+dispatch **Deploy workload** or to force a redelivery.
 
 <!-- /project-specific -->
 
