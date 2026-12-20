@@ -44,6 +44,10 @@ export interface RuntimeStageSource {
   start(): Promise<void>;
 }
 
+// Part of the port contract: a source rejects start() with this when the device
+// cannot run it, before requesting any assets.
+export class UnsupportedDevice extends Error {}
+
 export class StageTimeline {
   private states: Record<StageId, StageSnapshot> = Object.fromEntries(
     stageDefinitions.map((stage) => [

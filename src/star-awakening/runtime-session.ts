@@ -7,11 +7,10 @@ import type {
   StageSnapshot,
   StageTimeline,
 } from './stages';
+import { UnsupportedDevice } from './stages.ts';
 
 // Recorded on the active stage when the page can no longer observe the runtime.
 export const observationLost = 'Observation lost';
-
-export class UnsupportedDevice extends Error {}
 
 export type RuntimeFailure =
   | { cause: 'unsupported'; stage?: undefined }

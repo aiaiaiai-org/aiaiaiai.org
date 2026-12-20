@@ -86,6 +86,8 @@ the root.
 | `src/star-awakening/scene.ts`         | Driven adapter                       | Three.js rendering of snapshots.                                                                          |
 | `src/star-awakening/mount.ts`         | Composition root + application + DOM | **Known debt.** Wiring, activation, failure handling, status text and DOM input are mixed in one closure. |
 | `src/star-awakening/history.ts` (#19) | DOM adapter + presentation decisions | Labels and hidden-stage rules belong in the application ring; scroll and spring stay in the adapter.      |
+| `src/star-awakening/beta.ts`          | Composition root                     | Wires the local model adapter, the scene and cache removal for /beta/.                                    |
+| `src/star-awakening/local-model.ts`   | Driven adapter                       | WebLLM runtime behind `RuntimeStageSource`; rejects `start()` with the port's `UnsupportedDevice`.        |
 | `src/pages/*.astro`                   | Markup + call into composition root  | Correct as is.                                                                                            |
 
 The `mount.ts` mix is the concrete reason for this document: failure handling

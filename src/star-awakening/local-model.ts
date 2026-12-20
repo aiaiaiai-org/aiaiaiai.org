@@ -1,8 +1,11 @@
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
 import type { LocalInferenceRuntime } from '@aiaiaiai/webllm';
-import type { RuntimeStageSource, StageEvent } from './stages';
-import { UnsupportedDevice } from './runtime-session.ts';
+import {
+  UnsupportedDevice,
+  type RuntimeStageSource,
+  type StageEvent,
+} from './stages.ts';
 
 export const modelId = 'Llama-3.2-1B-Instruct-q4f32_1-MLC';
 
