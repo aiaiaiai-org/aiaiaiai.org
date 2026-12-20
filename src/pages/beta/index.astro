@@ -68,37 +68,10 @@
       <noscript>This 3D interaction requires JavaScript.</noscript>
     </main>
     <script>
-      import { LocalModel } from '../../star-awakening/local-model';
-      import('../../star-awakening/mount')
-        .then(({ mount }) => {
+      import('../../star-awakening/beta')
+        .then(({ start }) => {
           const root = document.querySelector<HTMLElement>('#awakening');
-          if (!root) return;
-          const remove =
-            root.querySelector<HTMLButtonElement>('.remove-model')!;
-          const status = root.querySelector<HTMLElement>('#preview-status')!;
-          const model = new LocalModel();
-          const refreshCache = async () => {
-            remove.hidden = !(await model.hasManifest());
-          };
-          void refreshCache();
-          const dispose = mount(root, {
-            subscribe: (listener) => model.subscribe(listener),
-            start: () => model.start().finally(refreshCache),
-          });
-          remove.addEventListener('click', async () => {
-            remove.disabled = true;
-            dispose?.();
-            root
-              .querySelectorAll('button')
-              .forEach((button) => (button.hidden = true));
-            status.textContent = 'Removing cached model…';
-            try {
-              await model.remove();
-              location.reload();
-            } catch {
-              status.textContent = 'Removal failed. Reload to retry.';
-            }
-          });
+          if (root) start(root);
         })
         .catch((error: unknown) => {
           console.error('Star Awakening could not start', error);
