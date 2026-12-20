@@ -25,6 +25,10 @@ Keep the palette provisional until it is viewed against the actual scene lightin
 
 ## Boundary with the runtime
 
+**Decision — 20 December 2026:** from the start of loading through every stage up to the last one, a sphere means its runtime stage and only that. The product reveal below must not play, tint or pulse on a sphere in that period. Given that Study never completes, the reveal belongs only to the white resting state, before the visitor starts loading. Whether products ever return to the spheres afterwards stays open, and needs a new decision.
+
+Which product sits on which sphere is **not decided** and is not implied by the table above. The fourth product is not named yet (Mind Web is a candidate); keep it a placeholder until the owner decides.
+
 [Star Awakening](STAR-AWAKENING.md) already assigns the satellites to real runtime stages and uses persistent color as evidence of stage completion. The proposed **product reveal** is a separate presentation cue: it does not fetch model assets, emit stage events, change progress, imply readiness, or reset a real stage color. First prototype it in a private presentation-only scene or an explicitly separate preview mode. Do not show product tint over live runtime status. Decide later whether the product view is a distinct scene, a mode, or a replacement for the current role of the satellites before integrating it into production.
 
 Keep product palette and cue policy in presentation, and interpolation and shader details in the renderer, consistent with [ARCHITECTURE.md](ARCHITECTURE.md). Don't add a product catalog, routes, or model dependencies to validate the visual idea.

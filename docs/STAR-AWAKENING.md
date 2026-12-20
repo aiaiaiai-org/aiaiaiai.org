@@ -115,6 +115,8 @@ A tap/click on the central star MUST initiate a **geometric 3D reordering**, not
 | 3        | `awakening`    | Violet | Real warmup and inference readiness checks                                               |
 | 4        | `study`        | Amber  | Indefinite operating phase after verified readiness; accepts requests without completing |
 
+**Decision — 20 December 2026:** from the start of loading through every stage up to the last one, each sphere means exactly one runtime stage, as in the table above, and nothing else. Its color is evidence of that stage. No product identity, product color or other cue may be shown on a sphere while a stage is pending, active, complete or failed. Each sphere is highlighted once, and only while its own stage is active: never while pending, never for another stage, and never repeated. A separate product signal ([PRODUCT-SPHERE-SIGNAL](TODO-PRODUCT-SPHERE-SIGNAL.md)) may use the spheres only outside this period.
+
 Stages 1–3 prepare the runtime; **Study is an indefinite operating state**, entered automatically after real `awakening` completion. It never becomes `complete` and never restarts for individual requests; it remains active until runtime failure or shutdown. An active Study state is **not evidence that inference is continuously running**: requests and responses are separate runtime activity within this state. A stage changes status only on actual runtime evidence. The active label has a breathing dot with no implied progress percentage. Actual byte counts are optional for downloading, and no completion, readiness or colors may be simulated. On /beta/ the star reveals a separate consent action. The local development root keeps its deterministic fixture.
 
 ### Upper-left history
