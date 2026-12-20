@@ -415,3 +415,99 @@ test('a lost graphics context ends the active stage instead of freezing it', asy
   // A download had started, so the page must not claim otherwise.
   await expect(status).not.toContainText('No model was downloaded');
 });
+
+test('beta requires consent and refuses unsupported devices before any transfer', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'gpu', { value: undefined }),
+  );
+  const external: string[] = [];
+  page.on('request', (req) => {
+    if (/^https:/.test(req.url())) external.push(req.url());
+  });
+  await page.goto('/beta/');
+  const consent = page.getByRole('button', { name: 'Load Llama 3.2 1B' });
+  await expect(consent).toBeHidden();
+  const target = page.getByRole('button', { name: 'Awaken the star' });
+  await expect(target).toBeEnabled();
+  await target.press('Enter');
+  await expect(consent).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('710 MB');
+  await consent.click();
+  await expect(page.getByRole('status')).toContainText('WebGPU-capable');
+  expect(external).toEqual([]);
+  expect(page.workers()).toHaveLength(0);
+});
+
+test('beta worker requests the selected model and reports a blocked download', async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'gpu', {
+      value: { requestAdapter: async () => ({ features: [] }) },
+    }),
+  );
+  // Keep WebLLM's real worker entry point. Replace its network boundary
+  // inside the worker so CI never contacts the upstream model host.
+  await page.addInitScript(() => {
+    const requests = new BroadcastChannel('model-requests');
+    requests.onmessage = (event) =>
+      (document.documentElement.dataset.request = event.data);
+    window.Worker = class extends Worker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        const entry = new URL(url, location.href);
+        const source = `
+          import ${JSON.stringify(entry.href)};
+          Cache.prototype.add = async input => {
+            new BroadcastChannel('model-requests').postMessage(String(input.url ?? input));
+            throw new Error('Offline fixture');
+          };
+        `;
+        super(
+          URL.createObjectURL(new Blob([source], { type: 'text/javascript' })),
+          options,
+        );
+      }
+    };
+  });
+  await page.goto('/beta/');
+  const target = page.getByRole('button', { name: 'Awaken the star' });
+  await expect(target).toBeEnabled();
+  await target.press('Enter');
+  const load = page.getByRole('button', { name: 'Load Llama 3.2 1B' });
+  await expect(load).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-request');
+  expect(page.workers()).toHaveLength(0);
+  await load.click();
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-request',
+    'https://huggingface.co/mlc-ai/Llama-3.2-1B-Instruct-q4f32_1-MLC/resolve/main/mlc-chat-config.json',
+  );
+  await expect(page.getByRole('status')).toContainText('downloading failed');
+});
+
+test('beta can remove a partial cache without a GPU or transfer', async ({
+  page,
+}) => {
+  const manifest =
+    'https://huggingface.co/mlc-ai/Llama-3.2-1B-Instruct-q4f32_1-MLC/resolve/main/tensor-cache.json';
+  await page.goto('/beta/');
+  await page.evaluate(async (url) => {
+    const cache = await caches.open('webllm/model');
+    await cache.put(
+      url,
+      Response.json({ records: [{ dataPath: 'shard.bin' }] }),
+    );
+    await cache.put(new URL('shard.bin', url), new Response('fixture'));
+  }, manifest);
+  await page.reload();
+  const remove = page.getByRole('button', { name: 'Remove cached model' });
+  await Promise.all([page.waitForEvent('load'), remove.click()]);
+  expect(
+    await page.evaluate(
+      async () => (await (await caches.open('webllm/model')).keys()).length,
+    ),
+  ).toBe(0);
+  await expect(remove).toBeHidden();
+});

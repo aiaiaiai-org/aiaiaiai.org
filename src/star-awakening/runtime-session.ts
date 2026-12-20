@@ -11,7 +11,10 @@ import type {
 // Recorded on the active stage when the page can no longer observe the runtime.
 export const observationLost = 'Observation lost';
 
+export class UnsupportedDevice extends Error {}
+
 export type RuntimeFailure =
+  | { cause: 'unsupported'; stage?: undefined }
   | { cause: 'stage'; stage: StageId }
   | { cause: 'start'; stage?: undefined }
   | { cause: 'lost'; stage?: StageId };
@@ -111,6 +114,8 @@ export class RuntimeSession {
 
   private crash(error: unknown) {
     if (this.state !== 'running') return;
+    if (error instanceof UnsupportedDevice)
+      return this.end({ cause: 'unsupported' });
     // Details stay in developer tools; the page shows a sanitized message.
     this.logger.error('Model runtime stopped', error);
     const stage = this.activeStage();

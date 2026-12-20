@@ -61,6 +61,8 @@ export class StagePresenter implements StagePresentation {
   failureMessage(failure: RuntimeFailure, snapshots: readonly StageSnapshot[]) {
     if (failure.cause === 'stage')
       return failure.stage + ' failed. Reload to try again.';
+    if (failure.cause === 'unsupported')
+      return 'This device cannot run the model. Try a WebGPU-capable browser and device over HTTPS. No model was downloaded.';
     if (failure.cause === 'start')
       return 'Model runtime could not start. Reload to try again.';
     const nothingDownloaded = snapshots.every(

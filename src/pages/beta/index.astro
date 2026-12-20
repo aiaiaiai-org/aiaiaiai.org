@@ -49,18 +49,56 @@
         touch to begin
       </span>
       <p id="preview-status" role="status">
-        Interaction preview. No model is connected or downloaded.
+        Activate the star to choose whether to load Llama locally.
       </p>
+      <button
+        class="load-model"
+        data-disclosure="Built with Llama · About 710 MB from Hugging Face on first use. Stored in this browser."
+        aria-describedby="preview-status"
+        hidden
+      >
+        Load Llama 3.2 1B
+      </button>
+      <button class="remove-model" hidden>
+        Remove cached model
+      </button>
       <button class="reset" hidden>
         Reset interaction
       </button>
       <noscript>This 3D interaction requires JavaScript.</noscript>
     </main>
     <script>
+      import { LocalModel } from '../../star-awakening/local-model';
       import('../../star-awakening/mount')
         .then(({ mount }) => {
           const root = document.querySelector<HTMLElement>('#awakening');
-          if (root) mount(root);
+          if (!root) return;
+          const remove =
+            root.querySelector<HTMLButtonElement>('.remove-model')!;
+          const status = root.querySelector<HTMLElement>('#preview-status')!;
+          const model = new LocalModel();
+          const refreshCache = async () => {
+            remove.hidden = !(await model.hasManifest());
+          };
+          void refreshCache();
+          const dispose = mount(root, {
+            subscribe: (listener) => model.subscribe(listener),
+            start: () => model.start().finally(refreshCache),
+          });
+          remove.addEventListener('click', async () => {
+            remove.disabled = true;
+            dispose?.();
+            root
+              .querySelectorAll('button')
+              .forEach((button) => (button.hidden = true));
+            status.textContent = 'Removing cached model…';
+            try {
+              await model.remove();
+              location.reload();
+            } catch {
+              status.textContent = 'Removal failed. Reload to retry.';
+            }
+          });
         })
         .catch((error: unknown) => {
           console.error('Star Awakening could not start', error);

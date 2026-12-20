@@ -115,7 +115,7 @@ A tap/click on the central star MUST initiate a **geometric 3D reordering**, not
 | 3        | `awakening`    | Violet | Real warmup and inference readiness checks                                               |
 | 4        | `study`        | Amber  | Indefinite operating phase after verified readiness; accepts requests without completing |
 
-Stages 1–3 prepare the runtime; **Study is an indefinite operating state**, entered automatically after real `awakening` completion. It never becomes `complete` and never restarts for individual requests; it remains active until runtime failure or shutdown. An active Study state is **not evidence that inference is continuously running**: requests and responses are separate runtime activity within this state. A stage changes status only on actual runtime evidence. The active label has a breathing dot with no implied progress percentage. Actual byte counts are optional for downloading, and no completion, readiness or colors may be simulated. The preview has no model adapter connected yet, so no stage starts on its own. The eventual adapter must verify capability, disclose large downloads and obtain consent where required before requesting assets.
+Stages 1–3 prepare the runtime; **Study is an indefinite operating state**, entered automatically after real `awakening` completion. It never becomes `complete` and never restarts for individual requests; it remains active until runtime failure or shutdown. An active Study state is **not evidence that inference is continuously running**: requests and responses are separate runtime activity within this state. A stage changes status only on actual runtime evidence. The active label has a breathing dot with no implied progress percentage. Actual byte counts are optional for downloading, and no completion, readiness or colors may be simulated. On /beta/ the star reveals a separate consent action. The local development root keeps its deterministic fixture.
 
 ### Upper-left history
 
@@ -143,7 +143,13 @@ The color pulse must be subtle during work; the material-color transformation is
 
 ## 6. Runtime contract: rendering is not the loader
 
-**OPEN:** exact WebLLM library, model, model size, supported hardware, worker arrangement, cache strategy, deployment target and the post-ready interaction.
+The beta uses [@aiaiaiai/webllm 0.1.0](https://github.com/aiaiaiai-org/artificial-intelligence/tree/master/packages/aiai-webllm) and its dedicated worker. The site picks [Llama 3.2 1B Instruct q4f32_1](https://huggingface.co/mlc-ai/Llama-3.2-1B-Instruct-q4f32_1-MLC/tree/main) without requiring shader-f16. Allow roughly 710 MB for first use plus runtime code. The upstream model and WASM URLs follow mutable upstream revisions. Snapshot versioning covers site code only.
+
+After consent the shared runtime probes WebGPU and adapter limits. Its load covers network or cache retrieval and GPU setup. The pinned WebLLM 0.2.84 diagnostic `Loading model from cache[` marks the GPU upload boundary. Without it, only successful load establishes both milestones. The UI never extrapolates bytes. A fixed local request with a four-token ceiling must produce nonblank output and finish before study starts. No user text is sent. Reset releases the session and keeps browser storage. Remove cached model stops the session and requests eviction.
+
+For a device smoke test, open /beta/ over HTTPS, confirm no model traffic before consent, then check the worker fetches Hugging Face assets and the MLC WASM from GitHub. Verify study, reset, reload from cache and remove the model. Test an interrupted transfer separately.
+
+**OPEN:** post-ready interaction and production rollout.
 
 Runtime stage order (fixed on 23 November 2026):
 
@@ -152,7 +158,7 @@ Runtime stage order (fixed on 23 November 2026):
 3. `awakening` — real warmup and readiness verification.
 4. `study` — persistent operating state after verified readiness; individual inference requests do not end or restart it.
 
-Environment/capability checks are prerequisites to these stages, **not** a simulated fifth or first sphere. A failed stage cannot unlock a later one. No model is yet selected or downloaded by the preview.
+Environment/capability checks are prerequisites to these stages, **not** a simulated fifth or first sphere. A failed stage cannot unlock a later one.
 
 The UI MUST subscribe to actual events and measured outcomes; it MUST NOT display simulated progress as real status. Provider runtimes may emit fewer, more, or overlapping raw events; a dedicated adapter MUST normalize those events onto the four fixed stages above, document the mapping, and avoid claims unsupported by the chosen runtime. The four stage identities and sphere colors stay fixed; only the adapter’s raw-event mapping may change with the provider.
 
@@ -187,7 +193,7 @@ If the runtime requires large downloads, the product should disclose their appro
 - **Real Three.js 3D scene** for geometry, depth, light, camera, orbit and material behavior. React Three Fiber is an option if justified by component complexity; avoid making React a site-wide requirement without a reason.
 - A spring-based motion controller can deliver convincing physical response without immediately installing a rigid-body engine.
 - WebGL is an acceptable starting rendering backend. WebGPU is a **candidate future renderer**, not a prerequisite for truthful 3D depth. Decide after capability/performance testing.
-- The eventual browser model runtime must be **decoupled** from the scene through a small observable adapter. Do not mix model loading side effects into frame callbacks.
+- The browser model runtime must be **decoupled** from the scene through a small observable adapter. Do not mix model loading side effects into frame callbacks.
 - Backend services (e.g. Rust/Axum) are **not** required for the initial 3D interaction and must not be fabricated as dependencies.
 
 Suggested modules (names are proposals):
@@ -227,7 +233,7 @@ Not in scope for this design-contract PR:
 
 Open decisions for follow-up:
 
-- Exact model/provider, maximum resource footprint and user consent/size disclosure.
+- Peak resource footprint on supported mobile devices.
 - True device support matrix, WebGL/WebGPU strategy and accessible fallback design.
 - The four actual stage-to-satellite mappings and whether stages may finish out of order.
 - The visual treatment after all four spheres are complete.
