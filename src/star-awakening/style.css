@@ -225,3 +225,28 @@ noscript {
     transition: none;
   }
 }
+.load-model,
+.remove-model {
+  position: absolute;
+  z-index: 2;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.load-model {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  white-space: nowrap;
+  padding: 12px 20px;
+  border-radius: 24px;
+  background: white;
+}
+.remove-model {
+  top: calc(max(24px, env(safe-area-inset-top)) + 24px);
+  right: 24px;
+  font-size: 11px;
+  padding: 6px 0;
+  background: transparent;
+}

@@ -16,5 +16,6 @@ export default defineConfig({
   base: snapshotBase ?? '/',
   site: 'https://aiaiaiai.org',
   output: 'static',
+  vite: { optimizeDeps: { exclude: ['@aiaiaiai/webllm'] } },
   devToolbar: { enabled: false },
 });

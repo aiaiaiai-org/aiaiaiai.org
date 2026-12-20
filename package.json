@@ -9,7 +9,7 @@
     "check": "astro check",
     "format": "prettier --write src tests astro.config.mjs playwright.config.ts package.json tsconfig.json .github",
     "format:check": "prettier --check src tests astro.config.mjs playwright.config.ts package.json tsconfig.json .github",
-    "test": "node --experimental-strip-types --test tests/motion.test.ts tests/runtime.test.ts tests/history.test.ts",
+    "test": "node --experimental-strip-types --test tests/motion.test.ts tests/runtime.test.ts tests/history.test.ts tests/local-model.test.ts",
     "test:browser": "playwright test"
   },
   "repository": {
@@ -23,6 +23,7 @@
   },
   "homepage": "https://github.com/aiaiaiai-org/aiaiaiai.org#readme",
   "dependencies": {
+    "@aiaiaiai/webllm": "0.1.0",
     "@fontsource/geist": "5.3.0",
     "astro": "7.4.2",
     "three": "0.186.1"

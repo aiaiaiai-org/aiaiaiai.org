@@ -16,6 +16,7 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
   const target = root.querySelector<HTMLButtonElement>('.star-target')!;
   const status = root.querySelector<HTMLElement>('[role=status]')!;
   const reset = root.querySelector<HTMLButtonElement>('.reset')!;
+  const consent = root.querySelector<HTMLButtonElement>('.load-model');
   const events = new AbortController();
   const motion = new Motion();
   const stages = new StageTimeline();
@@ -97,6 +98,7 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
   // Stops rendering and input; the session has already stopped observing.
   function halt(message: string) {
     failed = true;
+    if (consent) consent.hidden = true;
     root.dataset.failed = 'true';
     target.disabled = true;
     cancelAnimationFrame(frame);
@@ -109,10 +111,24 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
   }
   function activate() {
     if (failed || disposed || !motion.activate()) return;
-    status.textContent =
-      'Spatial transition activated. No model runtime is connected; no download has started.';
-    // No assets or compute are requested until the user activates the star.
-    session.start();
+    if (runtime && consent) {
+      status.textContent = consent.dataset.disclosure ?? '';
+      consent.hidden = false;
+      consent.focus();
+      consent.addEventListener(
+        'click',
+        () => {
+          consent.hidden = true;
+          status.textContent = 'Checking WebGPU support…';
+          session.start();
+        },
+        { once: true, signal: events.signal },
+      );
+    } else if (!runtime) {
+      status.textContent =
+        'Spatial transition activated. No model runtime is connected; no download has started.';
+      session.start();
+    }
     update();
     wake();
   }
@@ -133,7 +149,7 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
         event.touches.length !== 1 ||
         window.scrollY > 0 ||
         (event.target instanceof Element &&
-          event.target.closest('.star-target, .reset, .stage-track'))
+          event.target.closest('button, .stage-track'))
       ) {
         endPull();
         return;
@@ -282,6 +298,7 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
   reset.addEventListener('click', () => location.reload(), options);
   reset.hidden = false;
   function dispose() {
+    if (disposed) return;
     disposed = true;
     cancelAnimationFrame(frame);
     session.dispose();
@@ -304,7 +321,7 @@ export function mount(root: HTMLElement, runtime?: RuntimeStageSource) {
       }),
       // Deterministic fixture available only on the local DEV preview.
       emitStage: (event: StageEvent) => {
-        session.accept(event);
+        if (!runtime) session.accept(event);
       },
     };
   if (import.meta.hot) import.meta.hot.dispose(dispose);
