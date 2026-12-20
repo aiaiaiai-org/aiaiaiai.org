@@ -20,7 +20,7 @@
 #                 GitHub App of the vendor, otherwise an explicitly configured
 #                 agent-specific bot. A tool with no entry posts no review: its
 #                 findings go back to the requester.
-effective_from: "2026-12-20T00:00:00Z"
+effective_from: '2026-12-20T00:00:00Z'
 owner_accounts:
   - 0x0sky
 owner_bots:
