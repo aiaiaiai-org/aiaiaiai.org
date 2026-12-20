@@ -1,6 +1,8 @@
 ---
 // © 2026 aiaiaiai · aiaiaiai.org
 // SPDX-License-Identifier: MPL-2.0
+import Footer from '../../components/Footer.astro';
+import '@fontsource/geist/400.css';
 // The development experience is published at /beta.
 ---
 
@@ -8,7 +10,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <meta name="description" content="aiaiaiai" />
     <title>aiaiaiai</title>
     <style is:global>
@@ -18,6 +23,40 @@
         width: 100%;
         min-height: 100%;
         background: #fff;
+      }
+      body {
+        background: #efefed;
+        height: 100dvh;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+      }
+      body #awakening {
+        position: relative;
+        min-width: 0;
+      }
+      .legal-bar {
+        margin: 0 max(12px, env(safe-area-inset-right))
+          max(12px, env(safe-area-inset-bottom))
+          max(12px, env(safe-area-inset-left));
+      }
+      #awakening #preview-status {
+        bottom: 10px;
+        margin: 0;
+      }
+      #awakening .preview-note {
+        left: max(14px, env(safe-area-inset-left));
+      }
+      #awakening .reset,
+      #awakening .remove-model {
+        right: max(14px, env(safe-area-inset-right));
+      }
+      @media (max-height: 540px) {
+        #awakening .load-model {
+          bottom: 46px;
+        }
+        #awakening .cue {
+          top: 69%;
+        }
       }
     </style>
   </head>
@@ -67,6 +106,9 @@
       </button>
       <noscript>This 3D interaction requires JavaScript.</noscript>
     </main>
+    <div class="legal-bar">
+      <Footer />
+    </div>
     <script>
       import('../../star-awakening/beta')
         .then(({ start }) => {

@@ -1,0 +1,96 @@
+---
+// © 2026 aiaiaiai · aiaiaiai.org
+// SPDX-License-Identifier: MPL-2.0
+import { betaBase, legalDocuments } from './legal-documents';
+import type { LegalDocument } from './legal-documents';
+
+interface Props {
+  current?: LegalDocument;
+}
+const { current } = Astro.props;
+---
+
+<footer>
+  <small>© 2026 aiaiaiai · aiaiaiai.org</small>
+  <nav aria-label="Legal">
+    {legalDocuments.map(({ slug, title }) => (
+      <a
+        href={betaBase + slug + '/'}
+        aria-current={current === slug ? 'page' : undefined}
+      >
+        {title}
+      </a>
+    ))}
+  </nav>
+</footer>
+<style>
+  footer,
+  nav,
+  a {
+    display: flex;
+    align-items: center;
+  }
+  footer {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 18px;
+    padding: 0 18px;
+    background: rgba(255, 255, 255, 0.74);
+    border: 1px solid #fff;
+    border-radius: 24px;
+    box-shadow:
+      0 2px 12px #30332b08,
+      0 0 0 1px #30332b0a;
+    backdrop-filter: blur(20px);
+    color: #343734;
+    font:
+      400 12px/1.4 'Geist',
+      sans-serif;
+  }
+  small {
+    font-size: 11px;
+    color: #626660;
+    letter-spacing: 0.02em;
+  }
+  nav {
+    gap: clamp(14px, 3vw, 28px);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+    min-height: 44px;
+    text-underline-offset: 4px;
+  }
+  a:hover,
+  a[aria-current] {
+    text-decoration: underline;
+  }
+  a:focus-visible {
+    outline: 2px solid #505d80;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  @media (max-width: 560px) {
+    footer {
+      justify-content: center;
+      padding: 0 8px 9px;
+      border-radius: 19px;
+    }
+    small {
+      order: 1;
+      width: 100%;
+      text-align: center;
+    }
+  }
+  @media (max-height: 460px) and (max-width: 560px) {
+    footer {
+      justify-content: center;
+      padding: 0 8px;
+    }
+    small {
+      display: none;
+    }
+  }
+</style>
