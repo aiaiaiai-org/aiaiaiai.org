@@ -1,0 +1,223 @@
+---
+// © 2026 aiaiaiai · aiaiaiai.org
+// SPDX-License-Identifier: MPL-2.0
+import Footer from '../../components/Footer.astro';
+import '@fontsource/geist/400.css';
+
+export function getStaticPaths() {
+  return [
+    { params: { document: 'privacy' }, props: { title: 'Privacy Policy' } },
+    { params: { document: 'terms' }, props: { title: 'Terms of Use' } },
+    { params: { document: 'licenses' }, props: { title: 'Licenses' } },
+  ];
+}
+const { title } = Astro.props;
+const slug = Astro.params.document;
+const preview = import.meta.env.BASE_URL.replace(/\/$/, '') + '/beta/';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · aiaiaiai</title>
+  </head>
+  <body>
+    <header>
+      <a href={preview}>
+        <span aria-hidden="true">←</span> Back to preview
+      </a>
+      <span>aiaiaiai</span>
+    </header>
+    <main>
+      <h1>{title}</h1>
+      <p class="date">
+        Star Awakening · Updated{' '}
+        <time datetime="2026-12-20">20 December 2026</time>
+      </p>
+      {slug === 'privacy' && (
+        <>
+          <h2>When you open the preview</h2>
+          <p>
+            Your browser requests the page, fonts and scene from the site. Our
+            hosting and network providers receive your IP address, the requested
+            URL and browser headers to deliver these files. The preview has no
+            account form, advertising cookies or analytics scripts.
+          </p>
+          <h2>When you choose “Load Llama 3.2 1B”</h2>
+          <p>
+            The browser checks device support before downloading model weights.
+            On a supported device, it can request about 710 MB of model files
+            from <a href="https://huggingface.co/privacy">Hugging Face</a> and
+            runtime code from{' '}
+            <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
+              GitHub
+            </a>
+            . Those services receive network request data, including your IP
+            address. Their privacy policies explain how they handle it.
+          </p>
+          <p>
+            The model runs on your device. A short, fixed prompt checks that it
+            can respond. The preview does not send that prompt or its response
+            to an inference server.
+          </p>
+          <h2>How to clear local files</h2>
+          <p>
+            Files can remain in browser storage between visits. Choose “Remove
+            cached model” in the preview when available. To clear remaining
+            files, including partial downloads, clear site data for this host in
+            your browser. Your next load may download the files again.
+          </p>
+        </>
+      )}
+      {slug === 'terms' && (
+        <>
+          <h2>Using the preview</h2>
+          <p>
+            These terms cover the Star Awakening preview on aiaiaiai.org and its
+            beta host. By using the preview, you agree to these terms. You can
+            explore the scene without loading a model.
+          </p>
+          <h2>Your device and connection</h2>
+          <p>
+            Loading Llama uses storage, bandwidth and GPU resources. Check your
+            data plan and available space before starting. The preview may
+            change or become unavailable. Leaving the page can interrupt a
+            download or end a session.
+          </p>
+          <h2>Acceptable use</h2>
+          <p>
+            Use the preview lawfully. Do not interfere with the service or other
+            visitors, or try to access data without permission. When using
+            Llama, follow Meta’s{' '}
+            <a href="https://www.llama.com/llama3_2/use-policy/">
+              Acceptable Use Policy
+            </a>
+            .
+          </p>
+          <h2>Software and model rights</h2>
+          <p>
+            The site code and model have separate{' '}
+            <a href={preview + 'licenses/'}>licenses</a>. These terms do not
+            limit rights those licenses grant or rights you have under
+            applicable law.
+          </p>
+        </>
+      )}
+      {slug === 'licenses' && (
+        <>
+          <h2>Website</h2>
+          <p>
+            The{' '}
+            <a href="https://github.com/aiaiaiai-org/aiaiaiai.org">
+              aiaiaiai.org source code
+            </a>{' '}
+            is available under the{' '}
+            <a href="https://github.com/aiaiaiai-org/aiaiaiai.org/blob/master/LICENSE">
+              Mozilla Public License 2.0
+            </a>
+            .
+          </p>
+          <h2>Built with Llama</h2>
+          <p>
+            The optional local model is{' '}
+            <a href="https://huggingface.co/mlc-ai/Llama-3.2-1B-Instruct-q4f32_1-MLC">
+              Llama 3.2 1B Instruct
+            </a>
+            , packaged by MLC. See the{' '}
+            <a href="https://www.llama.com/llama3_2/license/">
+              Llama 3.2 Community License Agreement
+            </a>{' '}
+            and{' '}
+            <a href="https://www.llama.com/llama3_2/use-policy/">
+              Acceptable Use Policy
+            </a>
+            .
+          </p>
+          <h2>Scene and typography</h2>
+          <p>
+            The scene uses{' '}
+            <a href="https://github.com/mrdoob/three.js/blob/dev/LICENSE">
+              Three.js
+            </a>
+            . The typeface is{' '}
+            <a href="https://github.com/vercel/geist-font/blob/main/OFL.txt">
+              Geist Sans
+            </a>{' '}
+            by Vercel.
+          </p>
+        </>
+      )}
+    </main>
+    <Footer current={slug} />
+  </body>
+</html>
+<style>
+  body {
+    margin: auto;
+    padding: 0 clamp(12px, 4vw, 48px) 16px;
+    max-width: 1080px;
+    background: #efefed;
+    color: #252824;
+    font:
+      400 16px/1.65 'Geist',
+      sans-serif;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 6px;
+    font-size: 14px;
+  }
+  header a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    text-decoration: none;
+  }
+  header span {
+    letter-spacing: -0.04em;
+    font-size: 20px;
+  }
+  main {
+    max-width: 620px;
+    margin: clamp(30px, 8vh, 96px) auto 80px;
+    padding: 0 10px;
+  }
+  h1,
+  h2 {
+    font-weight: 400;
+    line-height: 1.1;
+  }
+  h1 {
+    font-size: clamp(36px, 7vw, 66px);
+    letter-spacing: -0.06em;
+    margin: 0;
+  }
+  h2 {
+    margin: 36px 0 10px;
+    font-size: 22px;
+    letter-spacing: -0.035em;
+  }
+  p {
+    margin: 10px 0;
+    color: #454943;
+  }
+  .date {
+    font-size: 13px;
+    color: #60665e;
+    border-bottom: 1px solid #ced0ca;
+    padding-bottom: 30px;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+  a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+</style>
